@@ -34,7 +34,7 @@ const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
  */
 /**
  * @typedef {Object} PlayCardArgs
- * @property {Card[]} playableCards
+ * @property {Card[]} [playableCards] private arg: only present for the active player
  */
 
 /**
@@ -163,7 +163,7 @@ class PlayCard {
      * @param {Card} card
      */
     onPlayCard(card) {
-        if (!this.args.playableCards.find(c => c.id === card.id)) {
+        if (!this.args.playableCards?.find(c => c.id === card.id)) {
             return;
         }
         this.bga.actions.performAction("actPlayCard", { id: card.id });

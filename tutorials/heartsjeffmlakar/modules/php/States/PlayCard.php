@@ -22,14 +22,21 @@ class PlayCard extends GameState
     }
 
     /**
-     * NB: these args are public (sent to every client). The playable cards reveal part of the active
-     * player's hand to anyone reading the network traffic; a production game would send them under
-     * the `_private` key instead. Kept as in the official tutorial.
+     * State args are broadcast to every player AND spectator. The playable cards are (part of) the
+     * active player's hand, so they go under `_private`, keyed by player number (notify->setUseNo(true)).
+     * With notify->alwaysMergePrivate() the active player's client simply reads `args.playableCards`;
+     * everyone else gets no such key.
+     *
+     * (The official tutorial returns them publicly, which leaks the hand to anyone reading the traffic.)
      */
     public function getArgs(int $activePlayerNo): array
     {
         return [
-            "playableCards" => $this->game->cardManager->getPlayableCards($activePlayerNo)->values(),
+            '_private' => [
+                $activePlayerNo => [
+                    'playableCards' => $this->game->cardManager->getPlayableCards($activePlayerNo)->values(),
+                ],
+            ],
         ];
     }
 
@@ -37,9 +44,10 @@ class PlayCard extends GameState
      * @throws UserException
      */
     #[PossibleAction]
-    public function actPlayCard(int $id, int $activePlayerNo, array $args)
+    public function actPlayCard(int $id, int $activePlayerNo)
     {
-        $card = array_find($args['playableCards'], fn ($possibleCard) => $possibleCard->id === $id);
+        // Never trust the client: recompute what is playable.
+        $card = $this->game->cardManager->getPlayableCards($activePlayerNo)->find(fn ($possibleCard) => $possibleCard->id === $id);
         if (!$card) {
             throw new UserException(clienttranslate("Impossible move"));
         }
@@ -55,9 +63,9 @@ class PlayCard extends GameState
         return NextPlayer::class;
     }
 
-    function zombie(int $playerNo, array $args)
+    function zombie(int $playerNo)
     {
-        $zombieChoice = $this->getRandomZombieChoice($args['playableCards']);
-        return $this->actPlayCard($zombieChoice->id, $playerNo, $args);
+        $zombieChoice = $this->getRandomZombieChoice($this->game->cardManager->getPlayableCards($playerNo)->values());
+        return $this->actPlayCard($zombieChoice->id, $playerNo);
     }
 }
