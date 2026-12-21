@@ -1,49 +1,46 @@
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * ReversiJeffMlakar implementation : © <Your name here> <Your email address here>
+ * ReversiJeffMlakar implementation : © Jeff Mlakar
  *
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
- * 
- * In this file, you are describing the logic of your user interface, in Javascript language.
  *
+ * User interface logic (BGA Reversi tutorial, JavaScript track).
  */
 
-// To use the BGA libs, save their latest .d.ts files at the root of your game.
-// Documentation and demos:
-// https://doc.studio.boardgamearena.com/framework-documentation/front-end/libs/bga-animations/
-// https://doc.studio.boardgamearena.com/framework-documentation/front-end/libs/bga-cards/
-// Uncomment the following lines to load the libraries with their types:
-// /** @type {typeof globalThis.BgaAnimations} */
-// const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
-// /** @type {typeof globalThis.BgaCards} */
-// const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
+// BGA client libraries are loaded on demand. The game waits for this before starting.
+/** @type {typeof globalThis.BgaAnimations} */
+const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
 
 /**
- * @typedef {Player & {
- *   id: number,
- *   no: number,
- *   energy: number
- * }} ReversiJeffMlakarPlayer
+ * @typedef {Player & { id: number, no: number }} ReversiPlayer
  */
 /**
- * @typedef {Gamedatas<ReversiJeffMlakarPlayer> & {
- * }} ReversiJeffMlakarGamedatas
+ * @typedef {Object} BoardPosition
+ * @property {number} x
+ * @property {number} y
  */
 /**
-* @typedef {Object} PlayerTurnArgs
-* @property {number[]} playableCardsIds
-*/
+ * @typedef {BoardPosition & { side: number }} Disc
+ */
+/**
+ * @typedef {Gamedatas<ReversiPlayer> & { board: Disc[] }} ReversiGamedatas
+ */
+/**
+ * @typedef {Object} PlayDiscArgs
+ * @property {BoardPosition[]} possibleMoves
+ */
+
+const BOARD_SIZE = 8;
 
 /**
- * We create one State class per declared state on the PHP side, to handle all state specific code here.
- * onEnteringState, onLeavingState and onPlayerActivationChange are predefined names that will be called by the framework.
- * When executing code in this state, you can access the args using this.args
+ * One client class per PHP state class that needs UI. The framework calls onEnteringState /
+ * onLeavingState / onPlayerActivationChange by name; the state's args are also in this.args.
  */
-class PlayerTurn {
-    /** @type {PlayerTurnArgs} */
+class PlayDisc {
+    /** @type {PlayDiscArgs} */
     args;
 
     /**
@@ -56,180 +53,181 @@ class PlayerTurn {
     }
 
     /**
-     * This method is called each time we are entering the game state. You can use this method to perform some user interface changes at this moment.
-     * 
-     * @param {PlayerTurnArgs} args 
-     * @param {boolean} isCurrentPlayerActive 
+     * @param {PlayDiscArgs} args
+     * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
-        this.bga.statusBar.setTitle(isCurrentPlayerActive ? 
-            _('${you} must play a card or pass') :
-            _('${actplayer} must play a card or pass')
+        this.bga.statusBar.setTitle(isCurrentPlayerActive ?
+            _('${you} must play a disc') :
+            _('${actplayer} must play a disc')
         );
-      
+
         if (isCurrentPlayerActive) {
-            const playableCardsIds = args.playableCardsIds; // returned by the PlayerTurn::getArgs
-
-            // Add test action buttons in the action status bar, simulating a card click:
-            playableCardsIds.forEach(
-                cardId => this.bga.statusBar.addActionButton(_('Play card with id ${card_id}').replace('${card_id}', `${cardId}`), () => this.onCardClick(cardId))
-            ); 
-
-            this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction("actPass"), { color: 'secondary' }); 
+            this.updatePossibleMoves(args.possibleMoves);
         }
     }
 
-    /**
-     * This method is called each time we are leaving the game state. You can use this method to perform some user interface changes at this moment.
-     * 
-     * @param {PlayerTurnArgs} args 
-     * @param {boolean} isCurrentPlayerActive 
-     */
-    onLeavingState(args, isCurrentPlayerActive) {
+    onLeavingState() {
+        this.updatePossibleMoves([]);
     }
 
     /**
-     * This method is called each time the current player becomes active or inactive in a MULTIPLE_ACTIVE_PLAYER state. You can use this method to perform some user interface changes at this moment.
-     * on MULTIPLE_ACTIVE_PLAYER states, you may want to call this function in onEnteringState using `this.onPlayerActivationChange(args, isCurrentPlayerActive)` at the end of onEnteringState.
-     * If your state is not a MULTIPLE_ACTIVE_PLAYER one, you can delete this function.
-     * 
-     * @param {PlayerTurnArgs} args 
-     * @param {boolean} isCurrentPlayerActive 
+     * @param {BoardPosition[]} possibleMoves
      */
-    onPlayerActivationChange(args, isCurrentPlayerActive) {
+    updatePossibleMoves(possibleMoves) {
+        document.querySelectorAll('.selectable').forEach(div => div.classList.remove('selectable'));
+
+        possibleMoves.forEach(move =>
+            document.getElementById(`square_${move.x}_${move.y}`).classList.add('selectable')
+        );
     }
 
     /**
-     * @param {number} card_id 
+     * Square click, routed here by Game only while this state is the current one.
+     *
+     * @param {number} x
+     * @param {number} y
      */
-    onCardClick(card_id) {
-        console.log('onCardClick', card_id);
-
-        this.bga.actions.performAction("actPlayCard", { 
-            card_id,
-        }).then(() =>  {                
-            // What to do after the server call if it succeeded
-            // (most of the time, nothing, as the game will react to notifs / change of state instead, so you can delete the `then`)
-        });        
+    onPlayDisc(x, y) {
+        // The server re-checks; this only avoids pointless requests.
+        if (!this.args.possibleMoves.find(move => move.x === x && move.y === y)) {
+            return;
+        }
+        this.bga.actions.performAction("actPlayDisc", { x, y });
     }
 }
 
 export class Game {
+    /** @type {BgaAnimations.Manager} */
+    animationManager;
+
     /**
      * @param {Bga} bga
      */
     constructor(bga) {
-        console.log('reversijeffmlakar constructor');
         this.bga = bga;
 
-        // Declare the State classes
-        this.playerTurn = new PlayerTurn(this, bga);
-        this.bga.states.register('PlayerTurn', this.playerTurn);
+        // Register the state classes under the PHP state class name.
+        this.playDisc = new PlayDisc(this, bga);
+        this.bga.states.register('PlayDisc', this.playDisc);
 
-        // Uncomment the next line to show debug informations about state changes in the console. Remove before going to production!
+        // Uncomment to trace state changes in the console while developing.
         // this.bga.states.logger = console.log;
-            
-        // Here, you can init the global variables of your user interface
-        // Example:
-        // this.myGlobalValue = 0;
     }
-    
-    /*
-        setup:
-        
-        This method must set up the game user interface according to current game situation specified
-        in parameters.
-        
-        The method is called each time the game interface is displayed to a player, ie:
-        _ when the game starts
-        _ when a player refreshes the game page (F5)
-        
-        "gamedatas" argument contains all datas retrieved by your "getAllDatas" PHP method.
-    */
-    
+
     /**
-     * @param {ReversiJeffMlakarGamedatas} gamedatas
+     * Build the whole interface from the data returned by PHP getAllDatas().
+     * Called at game start and on every refresh (F5).
+     *
+     * @param {ReversiGamedatas} gamedatas
      */
     setup(gamedatas) {
-        console.log("Starting game setup", gamedatas);
         this.gamedatas = gamedatas;
 
-        // Example to add a div on the game area
-        this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
-            <div id="player-tables"></div>
-        `);
-        
-        // Setting up player boards
-        Object.values(gamedatas.players).forEach(player => {
-            // example of setting up players boards
-            this.bga.playerPanels.getElement(player.id).insertAdjacentHTML('beforeend', `
-                <span id="energy-player-counter-${player.id}"></span> Energy
-            `);
-            const counter = new ebg.counter();
-            counter.create(`energy-player-counter-${player.id}`, {
-                value: player.energy,
-                playerCounter: 'energy',
-                playerId: player.id
-            });
-
-            // example of adding a div for each player
-            document.getElementById('player-tables').insertAdjacentHTML('beforeend', `
-                <div id="player-table-${player.id}">
-                    <strong>${player.name}</strong>
-                    <div>Player zone content goes here</div>
-                </div>
-            `);
+        this.animationManager = new BgaAnimations.Manager({
+            animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
         });
-        
-        // TODO: Set up your game interface here, according to "gamedatas"
-        
 
-        // Setup game notifications to handle (see "setupNotifications" method below)
+        this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `<div id="board"></div>`);
+
+        // Row by row, to match the CSS grid fill order.
+        const board = document.getElementById('board');
+        for (let y = 1; y <= BOARD_SIZE; y++) {
+            for (let x = 1; x <= BOARD_SIZE; x++) {
+                board.insertAdjacentHTML('beforeend', `<div id="square_${x}_${y}" data-x="${x}" data-y="${y}" class="square"></div>`);
+                document.getElementById(`square_${x}_${y}`).addEventListener('click',
+                    () => this.bga.states.getCurrentMainStateClass().onPlayDisc?.(x, y));
+            }
+        }
+
+        gamedatas.board.forEach(disc => this.addDiscOnBoard(disc.x, disc.y, disc.side));
+
         this.setupNotifications();
-
-        console.log( "Ending game setup" );
     }
 
     ///////////////////////////////////////////////////
     //// Utility methods
-    
-    /*
-    
-        Here, you can defines some utility methods that you can use everywhere in your javascript
-        script. Typically, functions that are used in multiple state classes or outside a state class.
-    
-    */
 
-    
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} side 1 = white, 2 = black
+     * @param {?HTMLElement} fromElement when given, the disc fades in from this element
+     */
+    async addDiscOnBoard(x, y, side, fromElement = undefined) {
+        const discId = `disc_${x}_${y}`;
+
+        document.getElementById(`square_${x}_${y}`).insertAdjacentHTML('beforeend', `
+            <div class="disc" data-side="${side}" id="${discId}">
+                <div class="disc-faces">
+                    <div class="disc-face" data-side="1"></div>
+                    <div class="disc-face" data-side="2"></div>
+                </div>
+            </div>
+        `);
+
+        if (fromElement) {
+            await this.animationManager.fadeIn(document.getElementById(discId), fromElement);
+        }
+    }
+
+    /**
+     * Flips a disc with an animation.
+     *
+     * @param {BoardPosition} disc
+     * @param {number} side
+     */
+    async animateFlippedDisc(disc, side) {
+        const squareDiv = document.getElementById(`square_${disc.x}_${disc.y}`);
+        const discDiv = document.getElementById(`disc_${disc.x}_${disc.y}`);
+
+        squareDiv.classList.add('flip-animation');
+        await this.bga.gameui.wait(500);
+
+        discDiv.dataset.side = `${side}`;
+
+        const parallelAnimations = [{
+            keyframes: [ // flip
+                { transform: `rotateY(180deg)` },
+                { transform: `rotateY(0deg)` },
+            ]
+        }, {
+            keyframes: [ // lift
+                { transform: `translate(0, -12px) scale(1.2)`, offset: 0.5 },
+            ]
+        }];
+
+        await this.animationManager.slideAndAttach(discDiv, squareDiv, { duration: 1000, parallelAnimations });
+
+        squareDiv.classList.remove('flip-animation');
+        await this.bga.gameui.wait(500);
+    }
+
     ///////////////////////////////////////////////////
-    //// Reaction to cometD notifications
+    //// Notifications
 
-    /*
-        setupNotifications:
-        
-        In this method, you associate each of your game notifications with your local method to handle it.
-        
-        Note: game notification names correspond to "bga->notify->all" calls in your Game.php file.
-    
-    */
     setupNotifications() {
-        console.log( 'notifications subscriptions setup' );
-        
-        // automatically listen to the notifications, based on the `notif_xxx` function on this class. 
-        // Uncomment the logger param to see debug information in the console about notifications.
+        // Wires every `notif_<name>` method of this class to the PHP notification `<name>`.
+        // An async handler makes the framework wait for it before handling the next notification.
         this.bga.notifications.setupPromiseNotifications({
             // logger: console.log
         });
     }
-    
-    // TODO: from this point and below, you can write your game notifications handling methods
-    
-    /*
-    Example:
-    async notif_cardPlayed( args ) {
-        // Note: args contains the arguments specified during you "notifyAllPlayers" / "notifyPlayer" PHP call
-        
-        // TODO: play the card in the user interface.
+
+    /**
+     * @param {Object} args
+     * @param {number} args.playerNo
+     * @param {number} args.discSide
+     * @param {number} args.x
+     * @param {number} args.y
+     * @param {BoardPosition[]} args.flippedDiscs
+     * @returns {Promise<void>}
+     */
+    async notif_playedDisc(args) {
+        await this.addDiscOnBoard(args.x, args.y, args.discSide, this.bga.playerPanels.getElementByNo(args.playerNo));
+
+        await Promise.all(
+            args.flippedDiscs.map(flippedDisc => this.animateFlippedDisc(flippedDisc, args.discSide))
+        );
     }
-    */
 }

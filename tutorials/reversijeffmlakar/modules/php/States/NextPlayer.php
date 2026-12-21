@@ -21,23 +21,27 @@ class NextPlayer extends \Bga\GameFramework\States\GameState
     }
 
     /**
-     * Game state action, example content.
-     *
-     * The onEnteringState method of state `nextPlayer` is called everytime the current game state is set to `nextPlayer`.
+     * Activate the next player, then decide: play, pass (re-enter this state) or end the game.
      */
-    function onEnteringState(int $activePlayerId) {
-
-        // Give some extra time to the active player when he completed an action
+    function onEnteringState()
+    {
+        $activePlayerId = (int)$this->game->activeNextPlayer();
         $this->game->giveExtraTime($activePlayerId);
-        
-        $this->game->activeNextPlayer();
 
-        // Go to another gamestate
-        $gameEnd = false; // Here, we would detect if the game is over to make the appropriate transition
-        if ($gameEnd) {
-            return EndScore::class;
-        } else {
-            return PlayerTurn::class;
+        $activePlayerNo = (int)$this->game->getPlayerNoById($activePlayerId);
+        $side = $this->game->getPlayerDiscSide($activePlayerNo);
+        $board = $this->game->boardManager->getBoardDiscs();
+
+        // A full board, or a player with no disc left, ends the game immediately.
+        $gameEnd = $board->count() === 64 || $board->find(fn ($disc) => $disc->side === $side) === null;
+        if (!$gameEnd && empty($this->game->boardManager->getPossibleMoves($side))) {
+            $gameEnd = empty($this->game->boardManager->getPossibleMoves(3 - $side));
+            if (!$gameEnd) {
+                // Only the opponent can play: skip this player's turn.
+                return NextPlayer::class;
+            }
         }
+
+        return $gameEnd ? EndScore::class : PlayDisc::class;
     }
 }

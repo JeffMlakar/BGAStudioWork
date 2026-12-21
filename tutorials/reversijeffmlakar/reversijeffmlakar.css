@@ -1,7 +1,7 @@
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * ReversiJeffMlakar implementation : © <Your name here> <Your email address here>
+ * ReversiJeffMlakar implementation : © Jeff Mlakar
  *
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
@@ -41,25 +41,68 @@
 
 /********* You can start writing your CSS below this line: **********/
 
+/* The board is pure CSS: an 8x8 grid of squares. */
+#board {
+    position: relative;
+    margin: auto;
+    border: 20px solid black;
+    background: black;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    width: min-content;
+}
+
+.square {
+    width: 58px;
+    height: 58px;
+    background-color: darkgreen;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: background-color 0.25s;
+}
+
+.square.selectable {
+    background-color: color-mix(in srgb, darkgreen, white 50%);
+    cursor: pointer;
+}
+
+.square.flip-animation {
+    background-color: rgb(125, 189, 125);
+}
 
 /*
-    Example of CSS sprites (a black token and a white token, 20x20px each, embedded in the same "tokens.png" 40x20px image):
-
-    .white_token {
-        background-image: url('img/tokens.png');
-        background-position: 0px 0px;
-    }
-    .black_token {
-        background-image: url('img/tokens.png');
-        background-position: -20px 0px;
-    }
-    .token {
-        width: 20px;
-        height: 20px;
-        background-repeat: none;
-    }
+    A disc has two faces taken from one sprite (img/discs.webp, two 1:1 frames side by side).
+    data-side on .disc says which face is up: 1 = left frame, 2 = right frame.
 */
+.disc {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    z-index: 3;
+    transform-style: preserve-3d;
+}
+.disc .disc-faces {
+    transform-style: preserve-3d;
+}
+.disc[data-side="2"] .disc-faces {
+    transform: rotateY(180deg);
+}
 
-
-
-
+.disc-face {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    background-image: url('img/discs.webp');
+    background-size: auto 100%;
+    backface-visibility: hidden;
+}
+.disc-face[data-side="1"] {
+    background-position-x: 0%;
+    transform: rotateY(0deg);
+}
+.disc-face[data-side="2"] {
+    background-position-x: 100%;
+    transform: rotateY(180deg);
+}

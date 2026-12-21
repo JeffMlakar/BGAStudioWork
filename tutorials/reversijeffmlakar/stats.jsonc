@@ -1,28 +1,28 @@
-{    
-    // Statistics for the table
-    "table": {},
-    
-    // Statistics for each player
-    "player": {
-      /* 
-      EXAMPLE:
+{
+  // Statistics for the table
+  "table": {},
 
-      "turns_number": {
-        "id": 10,
-        "name": "Number of turns",
-        "type": "int"
-      },
-      "player_teststat1": {
-        "id": 11,
-        "name": "player test stat 1",
-        "type": "int"
-      },
-      "player_teststat2": {
-        "id": 12,
-        "name": "player test stat 2",
-        "type": "float"
-      }
-      */
-
+  // Statistics for each player. Ids must be >= 10 and never change once released.
+  "player": {
+    "discPlayedOnCorner": {
+      "id": 10,
+      "name": "Discs played on a corner",
+      "type": "int"
+    },
+    "discPlayedOnBorder": {
+      "id": 11,
+      "name": "Discs played on a border",
+      "type": "int"
+    },
+    "discPlayedOnCenter": {
+      "id": 12,
+      "name": "Discs played in the center of the board",
+      "type": "int"
+    },
+    "flippedDiscs": {
+      "id": 13,
+      "name": "Number of flipped discs",
+      "type": "int"
     }
+  }
 }
