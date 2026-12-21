@@ -2,7 +2,7 @@
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * HeartsJeffMlakar implementation : © <Your name here> <Your email address here>
+ * HeartsJeffMlakar implementation : © Jeff Mlakar
  *
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
@@ -10,122 +10,114 @@
  *
  * Game.php
  *
- * This is the main file for your game logic.
- *
- * In this PHP file, you are going to defines the rules of the game.
+ * Main entry point of the game logic (BGA Hearts tutorial).
  */
 declare(strict_types=1);
 
 namespace Bga\Games\HeartsJeffMlakar;
 
-use Bga\Games\HeartsJeffMlakar\States\PlayerTurn;
-use Bga\GameFramework\Components\Counters\PlayerCounter;
+use Bga\GameFramework\Actions\Debug;
+use Bga\Games\HeartsJeffMlakar\Cards\CardLocation;
+use Bga\Games\HeartsJeffMlakar\Cards\CardManager;
+use Bga\Games\HeartsJeffMlakar\States\GiveCards;
+use Bga\Games\HeartsJeffMlakar\States\PlayCard;
+
+const SUITS = [
+    1 => '♠',
+    2 => '♥',
+    3 => '♣',
+    4 => '♦',
+];
+
+const VALUES = [
+    2 => '2',
+    3 => '3',
+    4 => '4',
+    5 => '5',
+    6 => '6',
+    7 => '7',
+    8 => '8',
+    9 => '9',
+    10 => '10',
+    11 => 'J',
+    12 => 'Q',
+    13 => 'K',
+    14 => 'A',
+];
 
 class Game extends \Bga\GameFramework\Table
 {
-    public static array $CARD_TYPES;
+    /** The game ends at the end of a round once a player has this many points. */
+    public const END_SCORE = 100;
 
-    public PlayerCounter $playerEnergy;
+    /** Id of the "Passing cards variant" table option in gameoptions.jsonc. */
+    public const OPTION_PASSING_CARDS = 101;
 
-    /**
-     * Your global variables labels:
-     *
-     * Here, you can assign labels to global variables you are using for this game. You can use any number of global
-     * variables with IDs between 10 and 99. If you want to store any type instead of int, use $this->globals instead.
-     *
-     * NOTE: afterward, you can get/set the global variables with `getGameStateValue`, `setGameStateInitialValue` or
-     * `setGameStateValue` functions.
-     */
+    public CardManager $cardManager;
+
     public function __construct()
     {
         parent::__construct();
 
-        $this->playerEnergy = $this->bga->counterFactory->createPlayerCounter('energy');
+        // Work with player numbers (table positions 1..n) rather than player ids everywhere.
+        $this->bga->playerScore->setUseNo(true);
+        $this->bga->playerStats->setUseNo(true);
+        $this->bga->notify->setUseNo(true);
+        // Private args are merged into the client's `args` instead of sitting under `args._private`.
+        $this->bga->notify->alwaysMergePrivate();
 
-        self::$CARD_TYPES = [
-            1 => [
-                "card_name" => clienttranslate('Troll'), // ...
-            ],
-            2 => [
-                "card_name" => clienttranslate('Goblin'), // ...
-            ],
-            // ...
-        ];
+        $this->cardManager = new CardManager($this);
 
-        /* example of notification decorator.
-        // automatically complete notification args when needed
-        $this->bga->notify->addDecorator(function(string $message, array $args) {
-            if (isset($args['player_id']) && !isset($args['player_name']) && str_contains($message, '${player_name}')) {
-                $args['player_name'] = $this->getPlayerNameById($args['player_id']);
+        $this->bga->notify->addDecorator(function (string $message, array $args) {
+            if (isset($args['playerNo']) && !isset($args['player_name']) && str_contains($message, '${player_name}')) {
+                $args['player_name'] = $this->getPlayerNameByNo($args['playerNo']);
             }
-        
-            if (isset($args['card_id']) && !isset($args['card_name']) && str_contains($message, '${card_name}')) {
-                $args['card_name'] = self::$CARD_TYPES[$args['card_id']]['card_name'];
-                $args['i18n'][] = ['card_name'];
+
+            if (isset($args['card']) && !isset($args['card_name']) && str_contains($message, '${card_name}')) {
+                $args['card_name'] = SUITS[$args['card']->suit] . VALUES[$args['card']->value];
             }
-            
+
             return $args;
-        });*/
+        });
+    }
+
+    public function isPassingCardsVariantActivated(): bool
+    {
+        return boolval($this->bga->tableOptions->get(self::OPTION_PASSING_CARDS));
+    }
+
+    /** First state of a round, depending on the table option. */
+    public function redirectToNewRound()
+    {
+        return $this->isPassingCardsVariantActivated() ? GiveCards::class : PlayCard::class;
     }
 
     /**
-     * Compute and return the current game progression.
-     *
-     * The number returned must be an integer between 0 and 100.
-     *
-     * This method is called each time we are in a game state with the "updateGameProgression" property set to true.
-     *
-     * @return int
+     * Game progression, integer 0..100: how close the worst player is to the end score.
      */
     public function getGameProgression()
     {
-        // TODO: compute and return the game progression
-
-        return 0;
+        return (int)min(100, round($this->bga->playerScore->getMax() * 100 / self::END_SCORE));
     }
 
     /**
-     * Migrate database.
-     *
-     * You don't have to care about this until your game has been published on BGA. Once your game is on BGA, this
-     * method is called everytime the system detects a game running with your old database scheme. In this case, if you
-     * change your database scheme, you just have to apply the needed changes in order to update the game database and
-     * allow the game to continue to run with your new version.
+     * DB migration hook, only relevant once the game is published and its schema changes.
      *
      * @param int $from_version
      * @return void
      */
     public function upgradeTableDb($from_version)
     {
-//       if ($from_version <= 1404301345)
-//       {
-//            // ! important ! Use `DBPREFIX_<table_name>` for all tables
-//
-//            $sql = "ALTER TABLE `DBPREFIX_xxxxxxx` ....";
-//            $this->applyDbUpgradeToAllDB( $sql );
-//       }
-//
-//       if ($from_version <= 1405061421)
-//       {
-//            // ! important ! Use `DBPREFIX_<table_name>` for all tables
-//
-//            $sql = "CREATE TABLE `DBPREFIX_xxxxxxx` ....";
-//            $this->applyDbUpgradeToAllDB( $sql );
-//       }
     }
 
-    /*
-     * Gather all information about current game situation (visible by the current player).
-     *
-     * The method is called each time the game interface is displayed to a player, i.e.:
-     *
-     * - when the game starts
-     * - when a player refreshes the game page (F5)
+    /**
+     * Everything the client needs to draw the current situation.
+     * `$currentPlayerNo` is injected by name: the viewer's player number, or null for a spectator.
+     * Only return what that viewer is allowed to see.
      */
-    protected function getAllDatas(int $currentPlayerId): array
+    protected function getAllDatas(?int $currentPlayerNo): array
     {
         $result = [];
-        // WARNING: We must only return information visible by the current player (using $currentPlayerId).
 
         $result["players"] = array_map(
             static fn (array $player): array => [
@@ -134,29 +126,30 @@ class Game extends \Bga\GameFramework\Table
             ],
             $this->loadPlayersBasicInfos(),
         );
-        $this->playerEnergy->fillResult($result);
 
-        // TODO: Gather all information about current game situation (visible by player $currentPlayerId).
+        // Private: only the viewer's own hand.
+        if ($currentPlayerNo !== null) {
+            $result['hand'] = $this->cardManager->getPlayerHand($currentPlayerNo)->values();
+        }
+
+        // Public: cards on the table.
+        $result['playedCards'] = $this->cardManager->getPlayedCards()->values();
 
         return $result;
     }
 
     /**
-     * This method is called only once, when a new game is launched. In this method, you must setup the game
-     *  according to the game rules, so that the game is ready to be played.
+     * Called once when the table starts. Returns the first state.
      */
     protected function setupNewGame($players, $options = [])
     {
-        $this->playerEnergy->initDb(array_keys($players), initialValue: 2);
+        $this->cardManager->initDb();
 
-        // Set the colors of the players with HTML color code. The default below is red/green/blue/orange/brown. The
-        // number of colors defined here must correspond to the maximum number of players allowed for the gams.
         $gameinfos = $this->getGameinfos();
         $default_colors = $gameinfos['player_colors'];
 
         $query_values = [];
         foreach ($players as $player_id => $player) {
-            // Now you can access both $player_id and $player array
             $query_values[] = vsprintf("(%s, '%s', '%s')", [
                 $player_id,
                 array_shift($default_colors),
@@ -164,10 +157,6 @@ class Game extends \Bga\GameFramework\Table
             ]);
         }
 
-        // Create players based on generic information.
-        //
-        // NOTE: You can add extra field on player table in the database (see dbmodel.sql) and initialize
-        // additional fields directly here.
         static::DbQuery(
             sprintf(
                 "INSERT INTO `player` (`player_id`, `player_color`, `player_name`) VALUES %s",
@@ -178,31 +167,33 @@ class Game extends \Bga\GameFramework\Table
         $this->reattributeColorsBasedOnPreferences($players, $gameinfos["player_colors"]);
         $this->reloadPlayersBasicInfos();
 
-        // Init global values with their initial values.
+        $this->bga->tableStats->init(['rounds'], 0);
+        $this->bga->playerStats->init(['getQueenOfSpades', 'getHeart', 'getNoPoints'], 0);
 
-        // Init game statistics.
-        //
-        // NOTE: statistics used in this file must be defined in your `stats.inc.php` file.
+        $this->cardManager->setup();
+        // Also activates the holder of the 2 of clubs, so no activeNextPlayer() here.
+        $this->cardManager->dealCards();
 
-        // Dummy content.
-        // $this->tableStats->init('table_teststat1', 0);
-        // $this->playerStats->init('player_teststat1', 0);
-
-        // TODO: Setup the initial game situation here.
-
-        // Activate first player once everything has been initialized and ready.
-        $this->activeNextPlayer();
-
-        return PlayerTurn::class;
+        return $this->redirectToNewRound();
     }
 
-    /*
-    Example of a debug function that moves a card of the given type into a player's hand. This assumes $this->cards is an ItemManager.
-    public function debug_setCardInHand(int $cardType, int $playerId) {
-        $card = $this->cards->getItemsByFieldName('type', $cardType, limit: 1)->first();
-        if ($card !== null) {
-            $this->cards->moveItem($card, ['hand', $playerId]);
+    /**
+     * Debug functions: every public `debug_*` method shows up in the Studio debug toolbar (bug icon).
+     * `reload: true` refreshes the page afterwards. They are never callable in production.
+     */
+    #[Debug(reload: true)]
+    public function debug_almostEmptyHand()
+    {
+        foreach ($this->loadPlayersBasicInfos() as $player) {
+            $hand = $this->cardManager->getPlayerHand((int)$player['player_no']);
+            $this->cardManager->items->moveItems($hand->slice(1), CardLocation::DECK);
         }
     }
-    */
+
+    /** Give a player a score, e.g. to test the end of the game at 100. */
+    #[Debug(reload: true)]
+    public function debug_setScore(int $playerNo, int $score)
+    {
+        $this->bga->playerScore->set($playerNo, $score);
+    }
 }

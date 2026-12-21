@@ -16,28 +16,20 @@ class NextPlayer extends \Bga\GameFramework\States\GameState
         parent::__construct($game,
             id: 90,
             type: StateType::GAME,
-            updateGameProgression: true,
         );
     }
 
-    /**
-     * Game state action, example content.
-     *
-     * The onEnteringState method of state `nextPlayer` is called everytime the current game state is set to `nextPlayer`.
-     */
-    function onEnteringState(int $activePlayerId) {
-
-        // Give some extra time to the active player when he completed an action
+    function onEnteringState(int $activePlayerId)
+    {
         $this->game->giveExtraTime($activePlayerId);
-        
+
+        // Everyone has played: resolve the trick (EndTrick picks the next active player itself).
+        if ($this->game->cardManager->getPlayedCards()->count() === $this->game->getPlayerCount()) {
+            return EndTrick::class;
+        }
+
         $this->game->activeNextPlayer();
 
-        // Go to another gamestate
-        $gameEnd = false; // Here, we would detect if the game is over to make the appropriate transition
-        if ($gameEnd) {
-            return EndScore::class;
-        } else {
-            return PlayerTurn::class;
-        }
+        return PlayCard::class;
     }
 }

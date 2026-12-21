@@ -1,7 +1,7 @@
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * HeartsJeffMlakar implementation : © <Your name here> <Your email address here>
+ * HeartsJeffMlakar implementation : © Jeff Mlakar
  *
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
@@ -41,25 +41,32 @@
 
 /********* You can start writing your CSS below this line: **********/
 
+#player-tables {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 20px;
+}
+
+.player-table {
+    padding: 10px;
+}
+
+/* Reserve the room of one card so the layout does not jump when a card is played. */
+.played-card {
+    min-width: 84px;
+    min-height: 117px;
+}
+
+.trick-winner {
+    outline: 3px solid gold;
+}
 
 /*
-    Example of CSS sprites (a black token and a white token, 20x20px each, embedded in the same "tokens.png" 40x20px image):
-
-    .white_token {
-        background-image: url('img/tokens.png');
-        background-position: 0px 0px;
-    }
-    .black_token {
-        background-image: url('img/tokens.png');
-        background-position: -20px 0px;
-    }
-    .token {
-        width: 20px;
-        height: 20px;
-        background-repeat: none;
-    }
+    bga-cards gives every card the class of the manager's `type` ("hearts-card").
+    One sprite for the 52 faces: 13 columns (2..A) x 4 rows (spade, heart, club, diamond).
 */
-
-
-
-
+.hearts-card .bga-cards_card-side {
+    background-image: url('img/cards.webp');
+    background-size: 1300% 400%;
+}

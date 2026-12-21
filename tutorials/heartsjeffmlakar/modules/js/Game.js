@@ -1,49 +1,128 @@
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * HeartsJeffMlakar implementation : © <Your name here> <Your email address here>
+ * HeartsJeffMlakar implementation : © Jeff Mlakar
  *
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  * -----
- * 
- * In this file, you are describing the logic of your user interface, in Javascript language.
  *
+ * User interface logic (BGA Hearts tutorial, JavaScript track).
  */
 
-// To use the BGA libs, save their latest .d.ts files at the root of your game.
-// Documentation and demos:
-// https://doc.studio.boardgamearena.com/framework-documentation/front-end/libs/bga-animations/
-// https://doc.studio.boardgamearena.com/framework-documentation/front-end/libs/bga-cards/
-// Uncomment the following lines to load the libraries with their types:
-// /** @type {typeof globalThis.BgaAnimations} */
-// const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
-// /** @type {typeof globalThis.BgaCards} */
-// const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
+// BGA client libraries, loaded before the game starts. bga-cards requires bga-animations.
+/** @type {typeof globalThis.BgaAnimations} */
+const BgaAnimations = await globalThis.importEsmLib('bga-animations', '1.x');
+/** @type {typeof globalThis.BgaCards} */
+const BgaCards = await globalThis.importEsmLib('bga-cards', '1.x');
 
 /**
- * @typedef {Player & {
- *   id: number,
- *   no: number,
- *   energy: number
- * }} HeartsJeffMlakarPlayer
+ * @typedef {Object} Card
+ * @property {number} id
+ * @property {number} locationArg player number owning the pile the card is in
+ * @property {number} suit 1 spade, 2 heart, 3 club, 4 diamond
+ * @property {number} value 2..14
  */
 /**
- * @typedef {Gamedatas<HeartsJeffMlakarPlayer> & {
- * }} HeartsJeffMlakarGamedatas
+ * @typedef {Player & { id: number, no: number }} HeartsPlayer
  */
 /**
-* @typedef {Object} PlayerTurnArgs
-* @property {number[]} playableCardsIds
-*/
+ * @typedef {Gamedatas<HeartsPlayer> & {
+ *     hand?: Card[],
+ *     playedCards: Card[]
+ * }} HeartsGamedatas
+ */
+/**
+ * @typedef {Object} PlayCardArgs
+ * @property {Card[]} playableCards
+ */
 
 /**
- * We create one State class per declared state on the PHP side, to handle all state specific code here.
- * onEnteringState, onLeavingState and onPlayerActivationChange are predefined names that will be called by the framework.
- * When executing code in this state, you can access the args using this.args
+ * Tells bga-cards how to draw a card. All stocks (hand, table, void) share this manager, which
+ * guarantees a card exists only once in the DOM: adding it to a stock moves it from its previous one.
  */
-class PlayerTurn {
-    /** @type {PlayerTurnArgs} */
+class CardManager extends BgaCards.Manager {
+    /**
+     * @param {Game} game
+     */
+    constructor(game) {
+        super({
+            animationManager: game.animationManager,
+            type: 'hearts-card', // CSS class of every card
+            /**
+             * @param {Card} card
+             * @param {HTMLDivElement} div
+             */
+            setupFrontDiv: (card, div) => {
+                // column / row of the card in the 13 x 4 sprite
+                const nx = card.value - 2;
+                const ny = card.suit - 1;
+                div.style.backgroundPosition = `${nx * 100 / 12}% ${ny * 100 / 3}%`;
+            },
+            cardWidth: 84,
+            cardHeight: 117,
+            cardBorderRadius: '4px',
+            isCardVisible: (card) => !!card.suit,
+        });
+    }
+}
+
+/** Passing variant: every player picks 3 cards at the same time (MULTIPLE_ACTIVE_PLAYER state). */
+class GiveCards {
+    /**
+     * @param {Game} game
+     * @param {Bga} bga
+     */
+    constructor(game, bga) {
+        this.game = game;
+        this.bga = bga;
+    }
+
+    /**
+     * Players become active/inactive while the state stays the same, so the UI is driven from here
+     * rather than from onEnteringState.
+     *
+     * @param {Object} args
+     * @param {boolean} isCurrentPlayerActive
+     */
+    onPlayerActivationChange(args, isCurrentPlayerActive) {
+        this.bga.statusBar.setTitle(isCurrentPlayerActive ?
+            _('${you} must choose 3 cards to give to the player on your left') :
+            _('All players must choose 3 cards to give to the player on their left')
+        );
+
+        this.button = null;
+        if (!this.game.playerHand) {
+            return; // spectator
+        }
+
+        this.game.playerHand.setSelectionMode(isCurrentPlayerActive ? 'multiple' : 'none');
+        if (isCurrentPlayerActive) {
+            this.button = this.bga.statusBar.addActionButton(
+                _('Give the 3 selected cards'),
+                () => this.bga.actions.performAction('actGiveCards', { ids: this.game.playerHand.getSelection().map(card => card.id) }),
+                { disabled: this.game.playerHand.getSelection().length !== 3 }
+            );
+        }
+    }
+
+    onLeavingState() {
+        this.button = null;
+        this.game.playerHand?.setSelectionMode('none');
+    }
+
+    /**
+     * @param {Card[]} selectedCards
+     */
+    onCardSelectionChange(selectedCards) {
+        if (this.button) {
+            this.button.disabled = selectedCards.length !== 3;
+        }
+    }
+}
+
+class PlayCard {
+    /** @type {PlayCardArgs} */
     args;
 
     /**
@@ -56,180 +135,170 @@ class PlayerTurn {
     }
 
     /**
-     * This method is called each time we are entering the game state. You can use this method to perform some user interface changes at this moment.
-     * 
-     * @param {PlayerTurnArgs} args 
-     * @param {boolean} isCurrentPlayerActive 
+     * @param {PlayCardArgs} args
+     * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
-        this.bga.statusBar.setTitle(isCurrentPlayerActive ? 
-            _('${you} must play a card or pass') :
-            _('${actplayer} must play a card or pass')
+        this.bga.statusBar.setTitle(isCurrentPlayerActive ?
+            _('${you} must play a card') :
+            _('${actplayer} must play a card')
         );
-      
+
         if (isCurrentPlayerActive) {
-            const playableCardsIds = args.playableCardsIds; // returned by the PlayerTurn::getArgs
-
-            // Add test action buttons in the action status bar, simulating a card click:
-            playableCardsIds.forEach(
-                cardId => this.bga.statusBar.addActionButton(_('Play card with id ${card_id}').replace('${card_id}', `${cardId}`), () => this.onCardClick(cardId))
-            ); 
-
-            this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction("actPass"), { color: 'secondary' }); 
+            this.game.playerHand.setSelectionMode('single', args.playableCards);
         }
     }
 
     /**
-     * This method is called each time we are leaving the game state. You can use this method to perform some user interface changes at this moment.
-     * 
-     * @param {PlayerTurnArgs} args 
-     * @param {boolean} isCurrentPlayerActive 
+     * @param {PlayCardArgs} args
+     * @param {boolean} isCurrentPlayerActive
      */
     onLeavingState(args, isCurrentPlayerActive) {
+        if (isCurrentPlayerActive) {
+            this.game.playerHand.setSelectionMode('none');
+        }
     }
 
     /**
-     * This method is called each time the current player becomes active or inactive in a MULTIPLE_ACTIVE_PLAYER state. You can use this method to perform some user interface changes at this moment.
-     * on MULTIPLE_ACTIVE_PLAYER states, you may want to call this function in onEnteringState using `this.onPlayerActivationChange(args, isCurrentPlayerActive)` at the end of onEnteringState.
-     * If your state is not a MULTIPLE_ACTIVE_PLAYER one, you can delete this function.
-     * 
-     * @param {PlayerTurnArgs} args 
-     * @param {boolean} isCurrentPlayerActive 
+     * @param {Card} card
      */
-    onPlayerActivationChange(args, isCurrentPlayerActive) {
-    }
-
-    /**
-     * @param {number} card_id 
-     */
-    onCardClick(card_id) {
-        console.log('onCardClick', card_id);
-
-        this.bga.actions.performAction("actPlayCard", { 
-            card_id,
-        }).then(() =>  {                
-            // What to do after the server call if it succeeded
-            // (most of the time, nothing, as the game will react to notifs / change of state instead, so you can delete the `then`)
-        });        
+    onPlayCard(card) {
+        if (!this.args.playableCards.find(c => c.id === card.id)) {
+            return;
+        }
+        this.bga.actions.performAction("actPlayCard", { id: card.id });
     }
 }
 
 export class Game {
+    /** @type {BgaAnimations.Manager} */
+    animationManager;
+    /** @type {CardManager} */
+    cardManager;
+    /** @type {BgaCards.HandStock<Card>|undefined} only for players, not spectators */
+    playerHand;
+    /** @type {BgaCards.LineStock<Card>[]} the card each player has on the table, by player number */
+    playedCards = [];
+    /** @type {BgaCards.VoidStock<Card>[]} where captured tricks fly to and vanish, by player number */
+    voids = [];
+
     /**
      * @param {Bga} bga
      */
     constructor(bga) {
-        console.log('heartsjeffmlakar constructor');
         this.bga = bga;
 
-        // Declare the State classes
-        this.playerTurn = new PlayerTurn(this, bga);
-        this.bga.states.register('PlayerTurn', this.playerTurn);
+        this.bga.states.register('GiveCards', new GiveCards(this, bga));
+        this.bga.states.register('PlayCard', new PlayCard(this, bga));
 
-        // Uncomment the next line to show debug informations about state changes in the console. Remove before going to production!
         // this.bga.states.logger = console.log;
-            
-        // Here, you can init the global variables of your user interface
-        // Example:
-        // this.myGlobalValue = 0;
     }
-    
-    /*
-        setup:
-        
-        This method must set up the game user interface according to current game situation specified
-        in parameters.
-        
-        The method is called each time the game interface is displayed to a player, ie:
-        _ when the game starts
-        _ when a player refreshes the game page (F5)
-        
-        "gamedatas" argument contains all datas retrieved by your "getAllDatas" PHP method.
-    */
-    
+
     /**
-     * @param {HeartsJeffMlakarGamedatas} gamedatas
+     * @param {HeartsGamedatas} gamedatas
      */
     setup(gamedatas) {
-        console.log("Starting game setup", gamedatas);
         this.gamedatas = gamedatas;
 
-        // Example to add a div on the game area
+        this.animationManager = new BgaAnimations.Manager({
+            animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
+        });
+        this.cardManager = new CardManager(this);
+
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
             <div id="player-tables"></div>
         `);
-        
-        // Setting up player boards
-        Object.values(gamedatas.players).forEach(player => {
-            // example of setting up players boards
-            this.bga.playerPanels.getElement(player.id).insertAdjacentHTML('beforeend', `
-                <span id="energy-player-counter-${player.id}"></span> Energy
-            `);
-            const counter = new ebg.counter();
-            counter.create(`energy-player-counter-${player.id}`, {
-                value: player.energy,
-                playerCounter: 'energy',
-                playerId: player.id
-            });
 
-            // example of adding a div for each player
+        // One zone per player, holding the card they played in the current trick.
+        Object.values(gamedatas.players).forEach(player => {
+            const playerNo = this.bga.players.getPlayerNoById(Number(player.id));
             document.getElementById('player-tables').insertAdjacentHTML('beforeend', `
-                <div id="player-table-${player.id}">
-                    <strong>${player.name}</strong>
-                    <div>Player zone content goes here</div>
+                <div id="player-${playerNo}-zone" class="player-table whiteblock">
+                    <strong>${this.bga.players.getFormattedPlayerName(Number(player.id))}</strong>
+                    <div id="player-${playerNo}-played-card" class="played-card"></div>
                 </div>
             `);
+            this.voids[playerNo] = new BgaCards.VoidStock(this.cardManager, document.querySelector(`#player-${playerNo}-zone strong`));
+            this.playedCards[playerNo] = new BgaCards.LineStock(this.cardManager, document.getElementById(`player-${playerNo}-played-card`));
+            this.playedCards[playerNo].addCards(gamedatas.playedCards.filter(card => card.locationArg === playerNo));
         });
-        
-        // TODO: Set up your game interface here, according to "gamedatas"
-        
 
-        // Setup game notifications to handle (see "setupNotifications" method below)
+        // The viewer's own hand. Spectators have none (and are never sent one).
+        if (!this.bga.players.isCurrentPlayerSpectator()) {
+            document.getElementById('player-tables').insertAdjacentHTML('afterend', `
+                <div class="player-hand whiteblock">
+                    <strong>${_('Your hand')}</strong>
+                    <div id="myhand"></div>
+                </div>
+            `);
+            this.playerHand = new BgaCards.HandStock(this.cardManager, document.getElementById('myhand'), {
+                sort: BgaCards.sort('suit', 'value'),
+            });
+            this.playerHand.addCards(gamedatas.hand);
+
+            // Route clicks to whichever state is current; states that do not care simply lack the method.
+            this.playerHand.onCardClick = card => this.bga.states.getCurrentMainStateClass().onPlayCard?.(card);
+            this.playerHand.onSelectionChange = selectedCards => this.bga.states.getCurrentMainStateClass().onCardSelectionChange?.(selectedCards);
+        }
+
         this.setupNotifications();
-
-        console.log( "Ending game setup" );
     }
 
     ///////////////////////////////////////////////////
-    //// Utility methods
-    
-    /*
-    
-        Here, you can defines some utility methods that you can use everywhere in your javascript
-        script. Typically, functions that are used in multiple state classes or outside a state class.
-    
-    */
+    //// Notifications
 
-    
-    ///////////////////////////////////////////////////
-    //// Reaction to cometD notifications
-
-    /*
-        setupNotifications:
-        
-        In this method, you associate each of your game notifications with your local method to handle it.
-        
-        Note: game notification names correspond to "bga->notify->all" calls in your Game.php file.
-    
-    */
     setupNotifications() {
-        console.log( 'notifications subscriptions setup' );
-        
-        // automatically listen to the notifications, based on the `notif_xxx` function on this class. 
-        // Uncomment the logger param to see debug information in the console about notifications.
         this.bga.notifications.setupPromiseNotifications({
             // logger: console.log
         });
     }
-    
-    // TODO: from this point and below, you can write your game notifications handling methods
-    
-    /*
-    Example:
-    async notif_cardPlayed( args ) {
-        // Note: args contains the arguments specified during you "notifyAllPlayers" / "notifyPlayer" PHP call
-        
-        // TODO: play the card in the user interface.
+
+    /**
+     * @param {Object} args
+     * @param {number} args.playerNo
+     * @param {Card} args.card
+     */
+    async notif_playedCard(args) {
+        // Moves the card out of our hand if it was there; creates it otherwise.
+        await this.playedCards[args.playerNo].addCard(args.card);
     }
-    */
+
+    /**
+     * @param {Object} args
+     * @param {number} args.playerNo the trick winner
+     */
+    async notif_endTrick(args) {
+        const winnerZone = document.getElementById(`player-${args.playerNo}-zone`);
+
+        winnerZone.classList.add('trick-winner');
+        await this.bga.gameui.wait(1000);
+
+        const trickCards = [];
+        this.playedCards.forEach(playedCardStock => trickCards.push(...playedCardStock.getCards()));
+        await this.voids[args.playerNo].addCards(trickCards, { fromPlaceholder: 'off', toPlaceholder: 'off' });
+
+        winnerZone.classList.remove('trick-winner');
+    }
+
+    /**
+     * New round, or passed cards arriving. `hand` is a private arg: absent for spectators.
+     *
+     * @param {Object} args
+     * @param {Card[]} [args.hand]
+     */
+    async notif_dealtCards(args) {
+        if (args.hand) {
+            await this.playerHand.addCards(args.hand);
+        }
+    }
+
+    /**
+     * Private notification to the player who passed cards.
+     *
+     * @param {Object} args
+     * @param {Card[]} args.cards
+     */
+    async notif_giveCards(args) {
+        await this.playerHand.removeCards(args.cards);
+    }
 }

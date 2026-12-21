@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Bga\Games\HeartsJeffMlakar\States;
 
+use Bga\GameFramework\GameResult\GameResult;
 use Bga\GameFramework\StateType;
 use Bga\Games\HeartsJeffMlakar\Game;
-
-const ST_END_GAME = 99;
 
 class EndScore extends \Bga\GameFramework\States\GameState
 {
@@ -22,13 +21,11 @@ class EndScore extends \Bga\GameFramework\States\GameState
     }
 
     /**
-     * Game state action, example content.
-     *
-     * The onEnteringState method of state `EndScore` is called just before the end of the game.
+     * Last state before the framework's game end. Returning a GameResult ends the game.
+     * In Hearts the LOWEST score wins, hence reverseScore.
      */
-    public function onEnteringState() {
-        // Here, we would compute scores if they are not updated live, and compute average statistics
-
-        return ST_END_GAME;
+    public function onEnteringState()
+    {
+        return GameResult::individualRanking(reverseScore: true);
     }
 }
