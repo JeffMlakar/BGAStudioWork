@@ -48,7 +48,6 @@ Three rules follow from this and explain most bugs:
 | Official docs | https://doc.studio.boardgamearena.com/ | Current. 86 pages: Get Started, two tutorials, framework reference, guidelines, AI tooling |
 | Framework stubs | `_ide_helper.php`, `bga-framework.d.ts` in every project | Ground truth for signatures. Refresh with `bga_sync.py helpers` |
 | Legacy wiki | https://en.doc.boardgamearena.com/Studio | Community-maintained, partly outdated. Still the best source on licensing and release steps |
-| `references/` in this repo | local only, git-ignored | The welcome email and personal notes. Contains credentials; partly outdated (it predates the SSH-key setup) |
 
 The framework changed a lot in 2025-2026. Older material (and most open-source BGA games) uses
 `states.inc.php`, `.tpl` templates, `dojo`, `Deck`, `self::` calls and `X.game.php`. All of that

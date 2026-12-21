@@ -9,8 +9,8 @@ and `docs/README.md` for the map. For any BGA task, follow `.claude/skills/bga-s
   is generated from the framework stubs and wins when prose disagrees.
 - `tutorials/<project>/` Studio projects; the folder name is the Studio project name.
 - `tools/bga_sync.py` deploys; `tools/make_sprite.py` builds images.
-- `references/` is git-ignored and holds credentials. Never commit it, never quote its values,
-  never type its passwords anywhere.
+- No credentials are kept in this repo. `references/` stays git-ignored as a safe place for
+  private material such as the BGA welcome email; never commit it or quote its contents.
 
 ## Commands
 

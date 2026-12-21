@@ -25,7 +25,6 @@ building and deploying on BGA.
 | `tools/bga_sync.py` | Deploy a project to Studio over SFTP with an SSH key |
 | `tools/make_sprite.py` | Sprite sheets, WebP conversion, placeholder art, image checks |
 | `.claude/skills/bga-studio/` | A Claude Code skill tying the above together |
-| `references/` | Local only, git-ignored: the BGA welcome email and notes. Contains credentials |
 
 ## Quick commands
 

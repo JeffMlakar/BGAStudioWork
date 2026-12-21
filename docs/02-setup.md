@@ -9,7 +9,9 @@ Registering as a BGA developer gives you, by email ("Welcome on BGA Studio"):
 - an SFTP username and password,
 - a database login for phpMyAdmin.
 
-Keep that email out of git. In this repo it lives in `references/`, which `.gitignore` excludes.
+Keep that email out of git. Nothing in this repo needs it: deploys use the SSH key below. The
+passwords in it are still what you use to sign in to Studio, to the test accounts and to phpMyAdmin,
+so keep the email itself in your mailbox or a password manager.
 
 ## SFTP with an SSH key
 
