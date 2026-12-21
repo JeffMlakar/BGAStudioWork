@@ -27,3 +27,6 @@ vendor/
 # BGA-maintained framework stubs: download fresh with `python tools/bga_sync.py helpers <project>`
 _ide_helper.php
 bga-framework.d.ts
+
+# BGA client library type definitions (download per project, see docs)
+bga-*.d.ts
