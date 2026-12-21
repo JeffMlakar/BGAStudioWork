@@ -79,7 +79,9 @@ Forgetting a reload button is the usual reason a new option or statistic does no
 
 ## Stop a table
 
-In the game, open the menu at the top right (☰) and choose **Express STOP**. Do this before starting
+In the game, open the menu at the top right (☰) and choose **Express STOP**. The same button
+is on the table page (`/table?table=<table id>`), which then reads "Game has ended". Check there if
+unsure: a stopped table shows "Game abandoned". Do this before starting
 another table: an account can only sit at one real-time table at a time, and Studio redirects your
 other tabs to the table in progress.
 
