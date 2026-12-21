@@ -1,0 +1,35 @@
+# BGAStudioWork
+
+Knowledge base and tooling for developing Board Game Arena games on BGA Studio. See `README.md`
+and `docs/README.md` for the map. For any BGA task, follow `.claude/skills/bga-studio/SKILL.md`.
+
+## Layout
+
+- `docs/` guides (01 to 08) and `docs/reference/` (lookup). `docs/reference/api-signatures.md`
+  is generated from the framework stubs and wins when prose disagrees.
+- `tutorials/<project>/` Studio projects; the folder name is the Studio project name.
+- `tools/bga_sync.py` deploys; `tools/make_sprite.py` builds images.
+- `references/` is git-ignored and holds credentials. Never commit it, never quote its values,
+  never type its passwords anywhere.
+
+## Commands
+
+```
+python tools/bga_sync.py push tutorials/<project> [--dry-run]
+python tools/bga_sync.py helpers tutorials/<project>
+python tools/make_sprite.py check tutorials/<project>/img
+```
+
+There is no local runtime, build or test suite: code runs on Studio. PHP is not installed
+locally, so PHP syntax errors only show when the table page loads.
+
+## Rules for changes
+
+- Deploying to Studio and creating, playing and stopping test tables is allowed. Do not request
+  alpha status, build a production version, or touch boardgamearena.com without explicit instruction.
+- Commits and pushes go to this repository only.
+- When a doc states something as tested, it was tested on Studio. Keep that distinction: mark
+  anything taken only from documentation as such.
+- When the framework changes, refresh the stubs (`helpers`), update `api-signatures.md` first, then
+  the guides.
+- Player data in the tutorials is keyed by player number (`setUseNo(true)`), not player id.

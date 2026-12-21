@@ -65,6 +65,8 @@ IGNORE_NAMES = [
     "yarn.lock",
     "_ide_helper.php",   # read-only on the server, maintained by BGA
     "bga-framework.d.ts",
+    "bga-*.d.ts",        # library type definitions, local editor help only
+    "*.md",              # README, RULES.md, CLAUDE.md ...: repo documentation, not game files
     "* *",               # BGA rejects file names with spaces
     "*.map",
     "Thumbs.db",
