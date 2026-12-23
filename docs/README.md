@@ -16,6 +16,7 @@ read and not tried, the guide says so.
 | 6 | [Tutorial notes](06-tutorial-notes.md) | What the Reversi and Hearts tutorials teach, and where they are wrong |
 | 7 | [Art pipeline](07-art-pipeline.md) | Image rules, tools, sprite sheets, placeholders |
 | 8 | [New game playbook](08-new-game-playbook.md) | Step-by-step plan for building an original game, including licensing and release |
+| 9 | [Field notes: Tanimos](09-field-notes-tanimos.md) | What building a free-form SVG game taught: framework surprises, browser-driven testing tricks, simulation |
 
 ## Reference (look things up)
 
