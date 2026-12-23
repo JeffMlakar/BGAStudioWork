@@ -115,5 +115,6 @@ only show when the game page loads on Studio is caught by `php -l` in a second.
 ## Database access
 
 Each table has its own database, reachable from the DB button in the debug toolbar (phpMyAdmin,
-separate login from the welcome email). You rarely need it: the Globals and Counters buttons and
-custom `debug_` functions cover most inspection.
+separate login from the welcome email). What is in it and when to use it:
+[04-testing.md](04-testing.md). You rarely need it: the Globals and Counters buttons and custom
+`debug_` functions cover most inspection.

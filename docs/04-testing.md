@@ -32,7 +32,7 @@ At the bottom of every Studio game page. The `...` at its right end reveals hidd
 | **→State** | Jump to any state by id, for example the end-of-round or final-scoring state |
 | **Bug icon** | Run your `debug_*` PHP functions (below) |
 | Globals, Counters | View and edit persisted values |
-| DB | phpMyAdmin for this table |
+| DB | phpMyAdmin for this table's database (see below) |
 | Input / Output | Every action sent and notification received, with payloads |
 | Request & SQL, Unexpected exceptions | Server logs, PHP errors and traces |
 | CSS | Reload the stylesheet without reloading the page |
@@ -91,6 +91,32 @@ nothing: that mistake was made here once, and an "illegal move rejected" result 
 
 An AI agent driving Chrome does the same through its JavaScript tool. Return plain arrays and
 objects from scripts; long strings are truncated and anything resembling a query string is blocked.
+
+## The table's database (phpMyAdmin)
+
+The toolbar's DB button opens phpMyAdmin on this table's own database, named
+`ebd_<projectname>_<table id>`. The browser asks for a username and password the first time: these
+are the database credentials from the welcome email, not the Studio login. An AI agent cannot type
+them; sign in yourself and the agent can then work in that session. The database is still there
+after the table is stopped.
+
+What a Hearts table contains (8 tables):
+
+| Table | Contents |
+|---|---|
+| `Card` | Created by the ItemManager from the `#[Item]` class, one column per field: `id`, `location`, `locationArg`, `order`, `suit`, `value`. Named after the class, which is why it must not be in `dbmodel.sql` |
+| `player` | One row per seat: `player_no`, `player_id`, `player_name`, `player_color`, `player_score`, `player_score_aux`, `player_zombie`, `player_eliminated`, `player_is_multiactive`, clock columns, and more. Add your own per-player columns in `dbmodel.sql` |
+| `bga_globals` | `$this->bga->globals`: `name`, `value`. Mid-trick it held one row, `TrickSuit` = `4` |
+| `global` | The framework's numbered values: `global_id`, `global_value`. Observed: id 1 = current state id, 2 = active player id, 3 = move number, 4 = the game's numeric id, and each table option under its own id (101 = the passing variant) |
+| `stats` | `stats_type` (your ids from `stats.jsonc`, plus the framework's own below 10), `stats_player_id` (NULL for table statistics), `stats_value` |
+| `gamelog` | Every notification packet as JSON, with move id, time, a private flag and the player it was for. This is what replays are built from |
+| `bga_user_preferences` | Each player's preference values |
+| `replaysavepoint` | Snapshots of `gamedatas` per move and player, for replays |
+
+Use it to see exactly what the server stored when the interface and your expectations disagree: is
+the card really in that location, did the global get cleared, was the notification private. For
+changing values, prefer a `debug_*` function or the Globals and Counters buttons: they are
+repeatable and go through your own code. Only reading was done here; no rows were edited by hand.
 
 ## Phone width without a phone
 
@@ -193,4 +219,4 @@ Run this before calling a game working. "Forged" means sent with the client chec
 | Both | PHP unit tests | Reversi 8 passed, Hearts 16 passed |
 | Hearts | 4-player game auto-played to the end after moving the rules into `Rules.php` | 11 rounds; scores total 286 = 11 x 26; hearts and queen statistics match the scores |
 
-Not exercised here: turn-based mode, a real phone or touch input, and phpMyAdmin.
+Not exercised here: turn-based mode, and a real phone or touch input.
