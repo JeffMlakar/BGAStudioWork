@@ -141,6 +141,32 @@ candidate: a replay re-runs your notification handlers against the recorded noti
 handler that depends on anything else breaks here first. Note that everything a zombie auto-play
 run did is recorded as a single move.
 
+## Turn-based mode
+
+In the lobby (`/lobby?game=<id>`), the middle selector above the table list switches between
+**Real-time** and **Turn-based**. Choose Turn-based, then Create and Express start as usual. The
+choice is remembered for the next table, so set it back to Real-time afterwards.
+
+What is different, as seen on a 4-player Hearts table:
+
+- After Express start the browser stays on the table page ("Game in progress (No time limit)")
+  instead of jumping into the game. Use **Go to game**, or open `/tableview?table=<id>`.
+- There are no clocks on the player panels. The title bar has **Get back to tables list** when it
+  is not your turn and an arrow button when it is.
+- `this.bga.tableOptions.isTurnBased()` returns `true` on the client (`isRealTime()` `false`).
+- A player who opens the table later gets the earlier moves as log lines with date and time, and a
+  **Replay last moves** button that rewinds and re-plays the notifications they missed.
+- The game code is the same. `&as=<playerId>`, forged-action scripting, the zombie buttons and
+  play-to-end all work as in real time.
+
+This is the mode where the reload rules matter most, because every visit is a fresh load:
+`getAllDatas` must rebuild the whole position, and log lines must make sense to someone who did
+not watch (see [reference/frontend-game-interface.md](reference/frontend-game-interface.md) on
+history notifications losing arguments that the message does not use).
+
+Not covered: Studio tables run in training mode with no time limit, so turn-based time limits,
+timeouts and the turn notifications sent by e-mail were not seen.
+
 ## Unit tests
 
 Optional, local, and no substitute for playing on Studio.
@@ -194,6 +220,7 @@ Run this before calling a game working. "Forged" means sent with the client chec
 - [ ] Other players' tabs update live without a reload.
 - [ ] Private deliveries (a new hand, passed cards) reach the right player live.
 - [ ] Progression goes from 0 to 100 and never jumps backwards oddly.
+- [ ] On a turn-based table, a seat opened after others moved shows their moves in the log and on the board.
 
 **Interface**
 
@@ -218,5 +245,6 @@ Run this before calling a game working. "Forged" means sent with the client chec
 | Both | Front-end unit tests | Reversi 5 passed, Hearts 8 passed |
 | Both | PHP unit tests | Reversi 8 passed, Hearts 16 passed |
 | Hearts | 4-player game auto-played to the end after moving the rules into `Rules.php` | 11 rounds; scores total 286 = 11 x 26; hearts and queen statistics match the scores |
+| Hearts | Turn-based table: one move from each of three seats, each opened fresh, then Replay last moves, then play-to-end | Each seat saw the earlier plays in the log and on the table; replay re-animated them; game ended after 12 rounds, scores total 312 = 12 x 26 |
 
-Not exercised here: turn-based mode, and a real phone or touch input.
+Not exercised here: turn-based time limits and e-mail notifications, and a real phone or touch input.
