@@ -231,3 +231,6 @@ export class Game {
         );
     }
 }
+
+// Exported for unit tests only (src/tests); BGA only uses `Game`.
+export { PlayDisc };

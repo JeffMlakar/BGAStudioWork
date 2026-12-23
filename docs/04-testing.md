@@ -26,7 +26,7 @@ At the bottom of every Studio game page. The `...` at its right end reveals hidd
 | Control | Use |
 |---|---|
 | **▶ with a number** | Play N moves automatically using your `zombie()` methods. In a multi-active state one move acts for every active player |
-| Play until I am active / play to end | Fast-forward. Play-to-end is a full-game smoke test |
+| Play until I am active / play to end | Fast-forward. Play-to-end is a full-game smoke test. The server finishes at once; the open tab then animates every move, so reload it or open `/table?table=<id>` to see the result |
 | **Save 1-3 / Load 1-3** | Snapshot and restore the whole table. Save before a rare situation and replay it as often as needed |
 | Load previous state | Undo the last action |
 | **→State** | Jump to any state by id, for example the end-of-round or final-scoring state |
@@ -36,6 +36,8 @@ At the bottom of every Studio game page. The `...` at its right end reveals hidd
 | Input / Output | Every action sent and notification received, with payloads |
 | Request & SQL, Unexpected exceptions | Server logs, PHP errors and traces |
 | CSS | Reload the stylesheet without reloading the page |
+| Dummy translations | Reloads with every translated string wrapped in « ». Any visible game text without them is missing `_()` or `clienttranslate()`. Hidden by default: enable it in the `...` settings |
+| State actions | Lists the current state's actions and submits one with parameters. Also hidden by default |
 | Preloaded assets | Which images were loaded |
 
 Only the tab where you click reloads afterwards. Other tabs show a stale picture until reloaded
@@ -90,6 +92,42 @@ nothing: that mistake was made here once, and an "illegal move rejected" result 
 An AI agent driving Chrome does the same through its JavaScript tool. Return plain arrays and
 objects from scripts; long strings are truncated and anything resembling a query string is blocked.
 
+## Phone width without a phone
+
+The framework scales the game to fit the screen, so what matters is the width the game's iframe
+gets. Narrow the iframe and the game re-lays itself out exactly as on a phone:
+
+```js
+const f = document.querySelector('iframe');
+f.style.width = f.style.maxWidth = '390px';     // set both back to '' afterwards
+```
+
+At 390 px the Hearts tutorial shrank to about half size (zoom 0.51): everything fit, but cards
+were roughly 50 px wide. A real game should arrange its layout for narrow screens instead of
+relying on the automatic shrink; see [reference/frontend-art-css-mobile.md](reference/frontend-art-css-mobile.md)
+section 10.
+
+## Replays
+
+A finished table's page (`/table?table=<id>`) has **View game replay**. Choose a player's point of
+view, then step through with the controls at the top. Run at least one replay per release
+candidate: a replay re-runs your notification handlers against the recorded notifications, so a
+handler that depends on anything else breaks here first. Note that everything a zombie auto-play
+run did is recorded as a single move.
+
+## Unit tests
+
+Optional, local, and no substitute for playing on Studio.
+
+- **Front end** (Vitest + jsdom, needs Node): both tutorials have tests in `src/tests/`.
+  Run `npm install` once, then `npm run test:frontend` in the project folder. `Game.js` exports its
+  state classes for this, and `src/tests/setup.js` replaces `importEsmLib` so no BGA library is
+  downloaded. Guide: [reference/frontend-game-interface.md](reference/frontend-game-interface.md) section 20.
+- **Back end** (PHPUnit, needs PHP 8.4 and Composer): not set up here, because PHP is not
+  installed on this machine. Guide: [reference/backend-libs.md](reference/backend-libs.md) section 8.
+
+Test files are never uploaded: `bga_sync.py` skips `tests` folders and the test configuration.
+
 ## Test checklist
 
 Run this before calling a game working. "Forged" means sent with the client checks switched off.
@@ -138,8 +176,11 @@ Run this before calling a game working. "Forged" means sent with the client chec
 | Hearts | Spectator's state args | **Leak found**: the official tutorial sends the active player's playable cards to everyone. Fixed with private args, see [tutorial notes](06-tutorial-notes.md) |
 | Hearts | 3-player table with the passing variant off | Starts directly in play with 17 cards each |
 | Hearts | Save 1, two moves, Load 1 | Position restored |
+| Hearts | 5 and 6 players | 10 and 8 cards each, lowest club in play leads; a 5-player game auto-played to the end (scores 23 to 102, total 260 = 10 rounds of 26) |
+| Hearts | Dummy translations | Every title, label and log line wrapped |
+| Hearts | Replay of a finished game from one player's view | Loads and steps through with animations |
+| Hearts | 390 px wide | Fits, at about half size |
+| Both | Front-end unit tests | Reversi 5 passed, Hearts 8 passed |
 
-Not exercised here: turn-based mode, translation display, replays, phones, and local unit tests
-(no PHP installed). The framework supports PHPUnit and Vitest tests; see
-[reference/backend-libs.md](reference/backend-libs.md) section 8 and
-[reference/frontend-game-interface.md](reference/frontend-game-interface.md) section 20.
+Not exercised here: turn-based mode, a real phone or touch input, PHP unit tests (no PHP
+installed), and phpMyAdmin.

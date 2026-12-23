@@ -81,7 +81,9 @@ Requires browser automation (Claude in Chrome) with the user logged in to Studio
    icon runs `debug_*` functions, Input/Output and the log buttons show traffic and PHP errors.
 5. Run the checklist in `KB/docs/04-testing.md`: full game by zombies, forged illegal and
    out-of-turn actions rejected, each viewer's data free of others' secrets, reload matches live.
-6. When finished: ☰ menu (top right) → **Express STOP**.
+6. Also in `KB/docs/04-testing.md`: dummy translations, phone width by narrowing the iframe,
+   replays, and local front-end unit tests (`npm run test:frontend`).
+7. When finished: ☰ menu (top right) → **Express STOP**, or the same button on `/table?table=<id>`.
 
 Report what was actually played and observed separately from what was only read or linted.
 

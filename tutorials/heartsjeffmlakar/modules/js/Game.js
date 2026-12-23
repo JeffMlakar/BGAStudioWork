@@ -302,3 +302,6 @@ export class Game {
         await this.playerHand.removeCards(args.cards);
     }
 }
+
+// Exported for unit tests only (src/tests); BGA only uses `Game`.
+export { PlayCard, GiveCards };

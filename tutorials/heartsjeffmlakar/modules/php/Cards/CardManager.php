@@ -58,12 +58,28 @@ class CardManager
         $this->items->initDb();
     }
 
-    /** Create the 52 cards, shuffled, in the deck. */
+    /**
+     * Low cards left out of the deck so that it deals evenly, by player count (suit => values).
+     * The official tutorial only supports 4 players; this is the usual Hearts rule for the others.
+     */
+    public const REMOVED_CARDS = [
+        3 => [SUIT_DIAMOND => [2]],
+        4 => [],
+        5 => [SUIT_DIAMOND => [2], SUIT_CLUB => [2]],
+        6 => [SUIT_DIAMOND => [2, 3], SUIT_CLUB => [2, 3]],
+    ];
+
+    /** Create the cards (52 minus the ones removed for this player count), shuffled, in the deck. */
     public function setup(): void
     {
+        $removed = self::REMOVED_CARDS[count($this->getPlayerNos())] ?? [];
+
         $cards = [];
         foreach ([SUIT_SPADE, SUIT_HEART, SUIT_CLUB, SUIT_DIAMOND] as $suit) {
             for ($value = 2; $value <= 14; $value++) {
+                if (in_array($value, $removed[$suit] ?? [], true)) {
+                    continue;
+                }
                 $cards[] = ['location' => CardLocation::DECK, 'suit' => $suit, 'value' => $value];
             }
         }
@@ -109,8 +125,13 @@ class CardManager
     /** The holder of the 2 of clubs leads the first trick. */
     private function activateRoundFirstPlayer(): void
     {
-        $firstPlayerCard = $this->items->getItemsInLocation(CardLocation::HAND)
-            ->find(fn ($card) => $card->suit === SUIT_CLUB && $card->value === 2);
+        // The lowest club in play leads: the 2, or a higher one when low clubs were removed.
+        $firstPlayerCard = null;
+        foreach ($this->items->getItemsInLocation(CardLocation::HAND) as $card) {
+            if ($card->suit === SUIT_CLUB && ($firstPlayerCard === null || $card->value < $firstPlayerCard->value)) {
+                $firstPlayerCard = $card;
+            }
+        }
         $this->game->gamestate->changeActivePlayer($this->game->getPlayerIdByNo($firstPlayerCard->locationArg));
     }
 

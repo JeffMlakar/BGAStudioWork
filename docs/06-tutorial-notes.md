@@ -27,6 +27,8 @@ Corrections made:
   so discs do not show the right face. The project here uses `data-side` throughout.
 - The optional TypeScript scaffolding (`src-disabled/`, `tsconfig.json`, `rollup.config.mjs`) was
   deleted because the JavaScript track does not use it.
+- The tutorial's optional unit-test section was done for the front end (`src/tests/`, 5 tests);
+  the PHP half needs PHP and Composer, which are not installed here.
 
 Verified on Studio: board and legal moves render; moves sync between two players' tabs; forged
 illegal, occupied, off-board and out-of-turn moves are rejected; 64 automatic moves finish the
@@ -58,11 +60,17 @@ Corrections and additions:
   and inactive players now receive empty args.
 - Two debug functions were added (`debug_almostEmptyHand`, `debug_setScore`) to reach the end of a
   round and the end of the game quickly.
-- The first card led is not forced to be the 2 of clubs, and "hearts broken" and "shoot the moon"
-  are not implemented. The tutorial stops there too; this is a teaching project, not a complete
-  Hearts.
+- **Player counts other than 4.** The tutorial declares 3 to 6 players but says to always test with
+  4, because it deals the full 52 cards: with 3, 5 or 6 players a card is left over, and if that
+  card is the 2 of clubs the round cannot start. Here low cards are removed so the deck deals
+  evenly (`CardManager::REMOVED_CARDS`) and the holder of the lowest club in play leads. Tested
+  with 3, 5 and 6 players.
+- The leader is not forced to play that lowest club, and "hearts broken" and "shoot the moon" are
+  not implemented. The tutorial stops there too; this is a teaching project, not a complete Hearts.
+- The tutorial's optional unit-test section was done for the front end (`src/tests/`, 8 tests);
+  the PHP half needs PHP and Composer, which are not installed here.
 
-Verified on Studio with 3 and 4 players: passing (by hand and by zombie), follow-suit enforcement,
+Verified on Studio with 3, 4, 5 and 6 players: passing (by hand and by zombie), follow-suit enforcement,
 trick capture and scoring, a new round dealt live to each player privately, the variant switched
 off, end of game at 100 points with lowest score first, statistics, save and load.
 

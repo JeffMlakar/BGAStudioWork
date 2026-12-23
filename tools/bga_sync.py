@@ -62,6 +62,11 @@ IGNORE_NAMES = [
     "misc",              # BGA: "extra files, not packaged, not committed"
     "tests",             # local unit tests
     "package-lock.json",
+    "vitest.config.*",   # local unit-test tooling
+    "coverage",
+    "composer.json",
+    "composer.lock",
+    "phpunit.xml*",
     "yarn.lock",
     "_ide_helper.php",   # read-only on the server, maintained by BGA
     "bga-framework.d.ts",

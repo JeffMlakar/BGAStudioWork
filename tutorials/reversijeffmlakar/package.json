@@ -1,23 +1,19 @@
- {
-   "name": "reversijeffmlakar",
-   "version": "1.0.0",
-   "description": "",
-   "main": "modules/js/Game.js",
-   "scripts": {
-     "build:ts": "rollup -c",
-     "build:scss": "sass --no-source-map src/scss/Game.scss reversijeffmlakar.css",
-     "watch:ts": "rollup -c -w",
-     "watch:scss": "sass --watch src/scss/Game.scss reversijeffmlakar.css",
-     "watch": "npm run watch:ts & npm run watch:scss",
-     "build": "npm run build:ts && npm run build:scss"
-   },
-   "author": "yourname",
-   "license": "MIT",
-   "devDependencies": {
-    "@rollup/plugin-typescript": "^12.3.0",
-    "rollup": "^4.53.3",
-    "sass": "^1.71.0",
-    "tslib": "^2.8.1",
-    "typescript": "^6.0.3"
-   }
- }
+{
+  "name": "reversijeffmlakar",
+  "version": "1.0.0",
+  "description": "",
+  "main": "modules/js/Game.js",
+  "scripts": {
+    "test:frontend": "vitest run",
+    "test:frontend:watch": "vitest",
+    "test:php": "vendor/bin/phpunit",
+    "test": "npm run test:frontend && npm run test:php"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^29.1.1",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
