@@ -12,10 +12,10 @@ use Bga\Games\HeartsJeffMlakar\Game;
 /** Key of the `globals` entry holding the suit led in the current trick (absent = no card played yet). */
 const TRICK_SUIT = 'TrickSuit';
 
-const SUIT_SPADE = 1;
-const SUIT_HEART = 2;
-const SUIT_CLUB = 3;
-const SUIT_DIAMOND = 4;
+const SUIT_SPADE = Rules::SPADE;
+const SUIT_HEART = Rules::HEART;
+const SUIT_CLUB = Rules::CLUB;
+const SUIT_DIAMOND = Rules::DIAMOND;
 
 final class CardLocation
 {
@@ -58,31 +58,13 @@ class CardManager
         $this->items->initDb();
     }
 
-    /**
-     * Low cards left out of the deck so that it deals evenly, by player count (suit => values).
-     * The official tutorial only supports 4 players; this is the usual Hearts rule for the others.
-     */
-    public const REMOVED_CARDS = [
-        3 => [SUIT_DIAMOND => [2]],
-        4 => [],
-        5 => [SUIT_DIAMOND => [2], SUIT_CLUB => [2]],
-        6 => [SUIT_DIAMOND => [2, 3], SUIT_CLUB => [2, 3]],
-    ];
-
-    /** Create the cards (52 minus the ones removed for this player count), shuffled, in the deck. */
+    /** Create the cards for this player count (see Rules::deckCards), shuffled, in the deck. */
     public function setup(): void
     {
-        $removed = self::REMOVED_CARDS[count($this->getPlayerNos())] ?? [];
-
-        $cards = [];
-        foreach ([SUIT_SPADE, SUIT_HEART, SUIT_CLUB, SUIT_DIAMOND] as $suit) {
-            for ($value = 2; $value <= 14; $value++) {
-                if (in_array($value, $removed[$suit] ?? [], true)) {
-                    continue;
-                }
-                $cards[] = ['location' => CardLocation::DECK, 'suit' => $suit, 'value' => $value];
-            }
-        }
+        $cards = array_map(
+            fn (array $card) => ['location' => CardLocation::DECK] + $card,
+            Rules::deckCards(count($this->getPlayerNos())),
+        );
 
         $this->items->createItems($cards);
         $this->items->shuffle(CardLocation::DECK);
@@ -122,16 +104,10 @@ class CardManager
         $this->items->shuffle(CardLocation::DECK);
     }
 
-    /** The holder of the 2 of clubs leads the first trick. */
+    /** The holder of the lowest club in play (normally the 2) leads the first trick. */
     private function activateRoundFirstPlayer(): void
     {
-        // The lowest club in play leads: the 2, or a higher one when low clubs were removed.
-        $firstPlayerCard = null;
-        foreach ($this->items->getItemsInLocation(CardLocation::HAND) as $card) {
-            if ($card->suit === SUIT_CLUB && ($firstPlayerCard === null || $card->value < $firstPlayerCard->value)) {
-                $firstPlayerCard = $card;
-            }
-        }
+        $firstPlayerCard = Rules::lowestClub($this->items->getItemsInLocation(CardLocation::HAND));
         $this->game->gamestate->changeActivePlayer($this->game->getPlayerIdByNo($firstPlayerCard->locationArg));
     }
 
@@ -154,12 +130,7 @@ class CardManager
      */
     public function getPlayableCards(int $playerNo): Collection
     {
-        $currentTrickSuit = $this->bga->globals->get(TRICK_SUIT, null);
-        $hand = $this->getPlayerHand($playerNo);
-
-        $playableCards = $hand->filter(fn ($card) => $currentTrickSuit === null || $card->suit === $currentTrickSuit);
-
-        return $playableCards->isEmpty() ? $hand : $playableCards;
+        return Rules::playableCards($this->getPlayerHand($playerNo), $this->bga->globals->get(TRICK_SUIT, null));
     }
 
     public function playCard(int $playerNo, Card $card): void
@@ -180,21 +151,8 @@ class CardManager
     {
         $cards = $this->getPlayedCards();
         $trickSuit = $this->bga->globals->get(TRICK_SUIT, null);
-        $winnerCard = null;
-        $capturedHeartCount = 0;
-        $capturedQueenOfSpadesCount = 0;
-
-        foreach ($cards as $card) {
-            if ($card->suit === $trickSuit && ($winnerCard === null || $card->value > $winnerCard->value)) {
-                $winnerCard = $card;
-            }
-
-            if ($card->suit === SUIT_HEART) {
-                $capturedHeartCount++;
-            } elseif ($card->suit === SUIT_SPADE && $card->value === 12) {
-                $capturedQueenOfSpadesCount++;
-            }
-        }
+        $winnerCard = Rules::trickWinner($cards, $trickSuit);
+        ['hearts' => $capturedHeartCount, 'queens' => $capturedQueenOfSpadesCount, 'points' => $points] = Rules::trickPoints($cards);
 
         if ($winnerCard === null) {
             throw new SystemException('Cannot end a trick without a card of the led suit and its player.');
@@ -205,7 +163,6 @@ class CardManager
         $this->bga->globals->delete(TRICK_SUIT);
         $this->game->gamestate->changeActivePlayer($this->game->getPlayerIdByNo($playerNo));
 
-        $points = $capturedQueenOfSpadesCount * 13 + $capturedHeartCount;
         if ($points === 0) {
             $this->bga->playerStats->inc('getNoPoints', 1, $playerNo);
         } else {

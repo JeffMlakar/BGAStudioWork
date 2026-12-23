@@ -271,6 +271,7 @@ and bump them with `$this->bga->playerStats->inc('getHeart', 1, $playerNo)`.
 | Rule | Why |
 |---|---|
 | Validate every action on the server from fresh data | Clients can be forged |
+| Keep rule calculations in functions that take data and return data | They can then be unit tested without Studio |
 | Never mutate in `getArgs`, `getAllDatas`, `getGameProgression` | They run on every reload |
 | Never read "current player" in `onEnteringState` or `zombie` | There is no requesting browser there |
 | Every state with a player needs a working `zombie` | Otherwise a quitter blocks the table, and the toolbar's auto-play does nothing |

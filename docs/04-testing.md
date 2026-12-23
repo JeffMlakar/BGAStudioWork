@@ -123,8 +123,17 @@ Optional, local, and no substitute for playing on Studio.
   Run `npm install` once, then `npm run test:frontend` in the project folder. `Game.js` exports its
   state classes for this, and `src/tests/setup.js` replaces `importEsmLib` so no BGA library is
   downloaded. Guide: [reference/frontend-game-interface.md](reference/frontend-game-interface.md) section 20.
-- **Back end** (PHPUnit, needs PHP 8.4 and Composer): not set up here, because PHP is not
-  installed on this machine. Guide: [reference/backend-libs.md](reference/backend-libs.md) section 8.
+- **Back end** (PHPUnit 13, needs PHP 8.4 and Composer, see [setup](02-setup.md)): both tutorials
+  have tests in `tests/`. Run `composer install` once, then `php vendor/bin/phpunit` (or
+  `npm run test:php`). They test rules as plain PHP with a small stand-in for the framework's
+  `Collection` (`tests/stubs/`), with no database and no Studio table. Guide:
+  [reference/backend-libs.md](reference/backend-libs.md) section 8.
+
+To make rules testable, keep them out of code that touches the database. Reversi's `BoardManager`
+takes the board as a parameter; Hearts keeps its rules in `modules/php/Cards/Rules.php` as static
+functions (deck for each player count, playable cards, trick winner, points) that `CardManager`
+calls. Check that a test can fail: breaking the queen's value and the follow-suit rule on purpose
+made 6 of the 16 Hearts tests fail.
 
 Test files are never uploaded: `bga_sync.py` skips `tests` folders and the test configuration.
 
@@ -181,6 +190,7 @@ Run this before calling a game working. "Forged" means sent with the client chec
 | Hearts | Replay of a finished game from one player's view | Loads and steps through with animations |
 | Hearts | 390 px wide | Fits, at about half size |
 | Both | Front-end unit tests | Reversi 5 passed, Hearts 8 passed |
+| Both | PHP unit tests | Reversi 8 passed, Hearts 16 passed |
+| Hearts | 4-player game auto-played to the end after moving the rules into `Rules.php` | 11 rounds; scores total 286 = 11 x 26; hearts and queen statistics match the scores |
 
-Not exercised here: turn-based mode, a real phone or touch input, PHP unit tests (no PHP
-installed), and phpMyAdmin.
+Not exercised here: turn-based mode, a real phone or touch input, and phpMyAdmin.

@@ -93,11 +93,24 @@ skeleton's `jsconfig.json` wires up the `.d.ts` files.
 | Pillow (`pip install Pillow`) | `make_sprite.py` | yes |
 | OpenSSH client | deploy | yes (Windows built-in) |
 | Node.js | optional TypeScript/SCSS build, client unit tests | yes |
-| PHP 8.4 | optional local `php -l` syntax check and PHPUnit tests | **no** |
+| PHP 8.4 | `php -l` syntax check before a push, PHPUnit tests | yes |
+| Composer | installs PHPUnit per project | yes |
 
-Without local PHP, a syntax error only shows up when the game page is loaded on Studio. Installing
-PHP (`winget install PHP.PHP.8.4`) makes `php -l modules/php/States/Foo.php` available before each
-push and is worth doing for a real project.
+PHP was installed with `winget install --id PHP.PHP.8.4 --scope machine` (the plain command is
+refused from an administrator shell). The package ships without a `php.ini`; one was created from
+`php.ini-development` with `extension_dir = "ext"` and the `openssl`, `mbstring`, `curl`, `zip` and
+`fileinfo` extensions switched on, which Composer and PHPUnit need. Composer is not in winget: its
+installer was downloaded from https://getcomposer.org/installer, checked against the published
+SHA-384 signature, and run, leaving `composer.phar` in `%USERPROFILE%\tools\composer\`.
+
+```
+php -l modules/php/States/PlayCard.php                           # syntax check one file
+php %USERPROFILE%\tools\composer\composer.phar install           # once per project: fetch PHPUnit
+php vendor/bin/phpunit                                           # run the PHP tests
+```
+
+Open a new terminal after installing so `php` is on the PATH. A syntax error that would otherwise
+only show when the game page loads on Studio is caught by `php -l` in a second.
 
 ## Database access
 

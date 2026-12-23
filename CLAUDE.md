@@ -20,8 +20,15 @@ python tools/bga_sync.py helpers tutorials/<project>
 python tools/make_sprite.py check tutorials/<project>/img
 ```
 
-There is no local runtime, build or test suite: code runs on Studio. PHP is not installed
-locally, so PHP syntax errors only show when the table page loads.
+There is no local runtime or build: the games run on Studio. Local checks, per tutorial project:
+
+```
+php -l modules/php/<file>.php      # syntax check before a push
+php vendor/bin/phpunit             # PHP rule tests (after `composer install`)
+npm run test:frontend              # client tests (after `npm install`)
+```
+
+If `php` is not on the PATH in an old terminal, see `docs/02-setup.md` for where it lives.
 
 ## Rules for changes
 

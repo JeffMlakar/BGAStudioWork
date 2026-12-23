@@ -52,6 +52,9 @@ Authentication is an SSH key through the `bgastudio` host alias in `~/.ssh/confi
 (`KB/docs/02-setup.md`). Never read, type or store the SFTP, database or website passwords. If the
 key does not work, stop and tell the user.
 
+Before a push, run `php -l` on every changed PHP file, and the project's unit tests if it has any
+(`php vendor/bin/phpunit`, `npm run test:frontend`).
+
 After a push:
 
 | Changed | Also needed |

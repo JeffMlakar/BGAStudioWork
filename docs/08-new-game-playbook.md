@@ -78,7 +78,8 @@ Render the starting position with placeholder art
 
 For each state, in this order, then deploy and test before the next:
 
-1. A read-only helper that computes the legal choices.
+1. A read-only helper that computes the legal choices, written as plain PHP so it can be unit
+   tested (see Hearts' `Rules.php`).
 2. `getArgs` using it (private where it reveals hidden information).
 3. The `act*` method: validate with the same helper, change data, notify, return the next state.
 4. `zombie` calling the same action with a random legal choice.
