@@ -32,7 +32,7 @@ The game's repository is `C:\GitHubPersonal\Tanimos`.
 | Buttons that belong to something on a pan/zoom SVG table (turn, flip, confirm next to a shape). | Plain HTML buttons in an absolutely positioned `div` over the SVG, placed from the shape's screen box and re-placed on every view change. Clicks never reach the table. Keep them still while the player clicks repeatedly, and choose the side that hides the fewest pieces. |
 | `userPreferences.set(id, value)` from a button of the game changes the preference (and its `cssPref` class) at once. | A visible switch on the table is three lines; players do not find the ☰ menu. |
 | Turning an element that also has a `transform` animation. | Use the separate CSS `rotate` property (`el.style.rotate = '45deg'`); it combines with `transform` animations instead of being overwritten. |
-| `performAction` locks the interface by default. | For a harmless display action pass `{ lock: false }`, or the player's real move can be refused as "an action is in progress". |
+| `performAction` locks the interface by default (per `bga-framework.d.ts`). | For a harmless display action Tanimos passes `{ lock: false }` so that it cannot block the player's real move. Not compared with the default on Studio. |
 
 ## Testing through the browser
 
