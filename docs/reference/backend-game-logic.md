@@ -412,7 +412,7 @@ public function actChangeMind(int $currentPlayerId): void
 
 Client side must match: `this.bga.actions.performAction('actChangeMind', {}, { checkAction: false, checkPossibleActions: true });`
 
-**Unclear / verify:** the official `#[CheckAction(false)]` example does not show `#[PossibleAction]` on the same method; whether both are needed on a state-class method is not stated.
+**Verified on Studio (Tanimos, December 2026):** `#[PossibleAction]` together with `#[CheckAction(false)]` on a state-class method works in an `ACTIVE_PLAYER` state: a player who is not active can call it, `int $currentPlayerNo` / `$currentPlayerId` is the requester, and returning nothing stays in the state. The method must exist on every state in which the action should be possible. The client call that worked: `performAction('actX', {...}, { checkAction: false, checkPossibleActions: false, lock: false })`. Whether `#[PossibleAction]` could be left out was not tried. See `docs/09-field-notes-tanimos.md`.
 
 ### Legacy action plumbing (for reading old code)
 

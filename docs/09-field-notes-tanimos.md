@@ -13,6 +13,10 @@ The game's repository is `C:\GitHubPersonal\Tanimos`.
 | An option that makes an argument meaningless (here: "random replacement") still receives whatever the client sends. | Ignore the argument on the server in that mode; never trust the client to send the neutral value. |
 | Geometry in PHP: exact integer coordinates (here 4 integers per point on the basis 1, √2/2·(1,1), (0,1), √2/2·(-1,1)) made overlap and "same point" tests exact and identical in PHP and JS. | For any game without a grid, avoid floats in rules. Generate test vectors from one implementation and replay them in the other (`tests/gen_vectors.mjs` → `tests/geo_test.php` in Tanimos). |
 
+| An action for something a player may do at any time (here: turn one of their own cards, display only): `#[PossibleAction] #[CheckAction(false)]` on a method of **each** player state, with `int $currentPlayerNo` as the requester. | Put the body in `Game` and a three-line method in each state class. Validate ownership yourself: a forged call for another player's card reached the body and was rejected only by that check. |
+| Display state that is not part of the rules (how a card is turned) fitted in a global (`globals->set('goalRot', [...])`), sent in `getAllDatas` and by a notification with an empty log text. | No schema change, so no new table needed for the change. An empty log string adds no line to the game log. |
+| Two calls of such an action sent in the same instant: only one of them was kept on the server (cause not investigated). | On the client, send one request at a time and only the latest value; show the change at once and ignore your own echo notification. |
+
 ## Client
 
 | Observation | What to do |
@@ -25,6 +29,10 @@ The game's repository is `C:\GitHubPersonal\Tanimos`.
 | On a narrow screen BGA scales the whole interface so that it is `game_interface_width.min` wide. CSS media queries still see the **real** viewport width. | A `@media (max-width: …)` block that rearranges the layout fires although the layout already fits: keep such blocks minimal. |
 | Studio's replay "Go to end of game" played every notification at normal speed (`bgaAnimationsActive()` stayed true). | Still guard waits with `bgaAnimationsActive()`, and keep notification handlers short. |
 | `statusBar.addActionButton(label, cb, {classes, title})` returns the button: appending an SVG to it gives picture buttons. | Set `title` for accessibility. |
+| Buttons that belong to something on a pan/zoom SVG table (turn, flip, confirm next to a shape). | Plain HTML buttons in an absolutely positioned `div` over the SVG, placed from the shape's screen box and re-placed on every view change. Clicks never reach the table. Keep them still while the player clicks repeatedly, and choose the side that hides the fewest pieces. |
+| `userPreferences.set(id, value)` from a button of the game changes the preference (and its `cssPref` class) at once. | A visible switch on the table is three lines; players do not find the ☰ menu. |
+| Turning an element that also has a `transform` animation. | Use the separate CSS `rotate` property (`el.style.rotate = '45deg'`); it combines with `transform` animations instead of being overwritten. |
+| `performAction` locks the interface by default. | For a harmless display action pass `{ lock: false }`, or the player's real move can be refused as "an action is in progress". |
 
 ## Testing through the browser
 
